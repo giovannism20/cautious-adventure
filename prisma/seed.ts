@@ -180,6 +180,7 @@ async function main() {
       icone: "📋",
       ordem: 1,
       obrigatoria: true,
+      // DESBLOQUEADA INICIALMENTE - Primeira trilha disponível
       xpTotal: 150,
       checkpoints: {
         create: [
@@ -338,7 +339,7 @@ async function main() {
       icone: "🌽",
       ordem: 2,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_cadastro_sican",
+      trilhaPreRequisitoId: "trilha_cadastro_sican", // BLOQUEADA - Precisa de cadastro SICAN
       xpTotal: 100,
       checkpoints: {
         create: [
@@ -456,7 +457,7 @@ async function main() {
       icone: "🌦️",
       ordem: 3,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_cadastro_sican",
+      trilhaPreRequisitoId: null, // DESBLOQUEADA! Pode iniciar sem cadastro
       xpTotal: 120,
       checkpoints: {
         create: [
@@ -590,7 +591,7 @@ async function main() {
       icone: "🌱",
       ordem: 4,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_cadastro_sican",
+      trilhaPreRequisitoId: null, // DESBLOQUEADA! Práticas agrícolas não precisam de cadastro
       xpTotal: 140,
       checkpoints: {
         create: [
@@ -745,7 +746,7 @@ async function main() {
       icone: "🌳",
       ordem: 5,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_cadastro_sican",
+      trilhaPreRequisitoId: null, // DESBLOQUEADA! Conhecimento ambiental independe de cadastro
       xpTotal: 130,
       checkpoints: {
         create: [
@@ -882,7 +883,7 @@ async function main() {
       icone: "🌿",
       ordem: 6,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_cadastro_sican",
+      trilhaPreRequisitoId: null, // DESBLOQUEADA! Aprendizado sobre orgânicos independe de cadastro
       xpTotal: 150,
       checkpoints: {
         create: [
@@ -1037,7 +1038,7 @@ async function main() {
       icone: "🍎",
       ordem: 7,
       obrigatoria: false,
-      trilhaPreRequisitoId: "trilha_enquadramento_paa",
+      trilhaPreRequisitoId: "trilha_enquadramento_paa", // BLOQUEADA - Precisa de enquadramento PAA
       xpTotal: 120,
       checkpoints: {
         create: [

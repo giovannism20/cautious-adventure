@@ -26,14 +26,21 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    console.log(`[Resiliencia] Total de checkpoints concluídos: ${progressos.length}`);
+    console.log(`[Resiliencia] Checkpoints com dados coletados: ${progressos.filter(p => p.dadosColetadosJson).length}`);
+
     // Transformar dados para o formato esperado pelo analisador
     const dadosCheckpoints: DadosCheckpoint[] = progressos
       .filter((p) => p.dadosColetadosJson)
-      .map((progresso) => ({
-        checkpointId: progresso.checkpoint.id,
-        dados: JSON.parse(progresso.dadosColetadosJson || "{}"),
-        concluidoEm: progresso.concluidoEm || new Date(),
-      }));
+      .map((progresso) => {
+        const dados = JSON.parse(progresso.dadosColetadosJson || "{}");
+        console.log(`[Resiliencia] Checkpoint ${progresso.checkpoint.id}: ${Object.keys(dados).length} campos`);
+        return {
+          checkpointId: progresso.checkpoint.id,
+          dados,
+          concluidoEm: progresso.concluidoEm || new Date(),
+        };
+      });
 
     // Instanciar e executar o analisador
     const analisador = new AnalisadorResiliencia(dadosCheckpoints);

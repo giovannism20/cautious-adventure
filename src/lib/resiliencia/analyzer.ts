@@ -8,6 +8,9 @@ export class AnalisadorResiliencia {
   }
 
   analisar(): ResilienciaClimatica {
+    console.log(`[Analyzer] Total de checkpoints para analisar: ${this.dadosCheckpoints.length}`);
+    console.log(`[Analyzer] IDs dos checkpoints: ${this.dadosCheckpoints.map(d => d.checkpointId).join(', ')}`);
+
     const categorias = {
       diversificacao: this.analisarDiversificacao(),
       conservacaoSolo: this.analisarConservacaoSolo(),
@@ -38,6 +41,7 @@ export class AnalisadorResiliencia {
     const itensAusentes: string[] = [];
 
     const dadosEmbrapa = this.buscarDadosCheckpoint("checkpoint_embrapa_consorcio");
+    console.log(`[Diversificacao] checkpoint_embrapa_consorcio encontrado: ${!!dadosEmbrapa}`);
 
     if (dadosEmbrapa) {
       if (dadosEmbrapa.dados.pratica_consorcio === "Sim") {

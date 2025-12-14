@@ -21,7 +21,7 @@ export default function HomePage() {
             Agrinho
           </h1>
           <p className="text-2xl text-gray-700 mb-8">
-            Seu assistente gamificado para conformidade cadastral CONAB
+            uma plataforma de jornada gamificada, acessível e inclusiva, que utiliza inteligência artificial
           </p>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-12">
             Complete trilhas interativas, ganhe XP e badges enquanto regulariza
@@ -62,7 +62,7 @@ export default function HomePage() {
               Trilhas Interativas
             </h3>
             <p className="text-gray-600">
-              Navegue por checkpoints tipo Duolingo para completar sua documentação
+              Navegue por etapas tipo Duolingo para completar sua documentação
             </p>
           </div>
 

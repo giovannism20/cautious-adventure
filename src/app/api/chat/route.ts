@@ -9,7 +9,7 @@ const SYSTEM_PROMPT = `Você é o Agrinho, um assistente virtual especializado e
 
 **Sobre a Plataforma Agrinho:**
 - Sistema de trilhas educacionais gamificadas sobre agricultura
-- Checkpoints interativos com perguntas e coleta de dados
+- Etapas interativas com perguntas e coleta de dados
 - Sistema de XP e níveis para engajar os usuários
 - Validação de documentos com IA para facilitar certificações
 

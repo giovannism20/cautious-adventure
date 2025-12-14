@@ -239,7 +239,7 @@ export default function TrilhaPage() {
                     onClick={
                       isInteractive
                         ? () =>
-                            router.push(`/checkpoint/${checkpoint.id}`)
+                            router.push(`/etapa/${checkpoint.id}`)
                         : undefined
                     }
                     className={`

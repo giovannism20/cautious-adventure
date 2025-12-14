@@ -8,7 +8,7 @@ interface Message {
   content: string;
 }
 
-export default function CheckpointPage() {
+export default function EtapaPage() {
   const router = useRouter();
   const params = useParams();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -158,7 +158,7 @@ export default function CheckpointPage() {
       if (data.checkpointCompleto) {
         setTimeout(() => {
           alert(
-            `🎉 Checkpoint completado!\n\n+${data.resultado.xpGanho} XP ganho!${
+            `🎉 Etapa completada!\n\n+${data.resultado.xpGanho} XP ganho!${
               data.resultado.novoNivel
                 ? `\n\n🆙 Você subiu para o nível ${data.resultado.novoNivel.nivel}!`
                 : ""
@@ -263,7 +263,7 @@ export default function CheckpointPage() {
 
       let tipoDocumentoId = "doc_generico";
       let tipoDocumentoNome = "Documento";
-      let tipoDocumentoDescricao = "Documento para checkpoint";
+      let tipoDocumentoDescricao = "Documento para etapa";
 
       try {
         const config = JSON.parse(checkpoint.configJson);

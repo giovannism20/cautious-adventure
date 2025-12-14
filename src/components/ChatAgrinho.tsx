@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 
 interface Message {
   role: "user" | "assistant";
@@ -97,10 +98,10 @@ export default function ChatAgrinho() {
       {/* Floating Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`fixed bottom-6 right-6 w-16 h-16 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 z-50 ${
+        className={`fixed bottom-6 right-6 w-16 h-16 flex items-center justify-center transition-all duration-300 z-50 overflow-hidden ${
           isOpen
             ? "bg-red-500 hover:bg-red-600"
-            : "bg-green-600 hover:bg-green-700 hover:scale-110"
+            : "hover:scale-110"
         }`}
         aria-label="Chat com Agrinho"
       >
@@ -119,17 +120,27 @@ export default function ChatAgrinho() {
             />
           </svg>
         ) : (
-          <div className="text-3xl">🌱</div>
+          <Image
+            src="/agrinho.webp"
+            alt="Agrinho"
+            width={64}
+            height={64}
+          />
         )}
       </button>
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="fixed bottom-24 right-6 w-96 h-[600px] bg-white rounded-2xl shadow-2xl flex flex-col z-50 border-2 border-green-500">
+        <div className="fixed bottom-24 right-6 w-96 h-[600px] bg-white flex flex-col z-50">
           {/* Header */}
-          <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-4 rounded-t-2xl flex items-center gap-3">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-2xl">
-              🌱
+          <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-4flex items-center gap-3">
+            <div className="w-12 h-12 flex items-center justify-center overflow-hidden">
+              <Image
+                src="/agrinho.webp"
+                alt="Agrinho"
+                width={48}
+                height={48}
+              />
             </div>
             <div>
               <h3 className="font-bold text-lg">Agrinho</h3>

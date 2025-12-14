@@ -21,7 +21,11 @@ export default function ResilienciaPage() {
 
   const loadResiliencia = async (usuarioId: string) => {
     try {
-      const response = await fetch(`/api/resiliencia?usuarioId=${usuarioId}`);
+      // Cache-busting: adiciona timestamp para evitar cache
+      const timestamp = new Date().getTime();
+      const response = await fetch(`/api/resiliencia?usuarioId=${usuarioId}&_t=${timestamp}`, {
+        cache: 'no-store'
+      });
       if (!response.ok) throw new Error("Erro ao carregar resiliência");
       const data = await response.json();
       setResiliencia(data);
@@ -40,7 +44,7 @@ export default function ResilienciaPage() {
     );
   }
 
-  if (!resiliencia) {
+  if (!resiliencia || resiliencia.scoreGlobal === 0) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-green-100 p-8">
         <div className="max-w-4xl mx-auto">
@@ -56,8 +60,40 @@ export default function ResilienciaPage() {
               Resiliência Climática
             </h2>
             <p className="text-lg text-gray-600 mb-8">
-              Complete trilhas para calcular sua resiliência climática e receber recomendações personalizadas.
+              Complete trilhas de <strong>práticas agrícolas</strong> para calcular sua resiliência climática e receber recomendações personalizadas.
             </p>
+
+            <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-8 text-left max-w-2xl mx-auto">
+              <h3 className="text-xl font-bold text-gray-800 mb-4 text-center">
+                📚 Trilhas que Contribuem para a Análise
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white rounded-lg p-4">
+                  <div className="text-2xl mb-2">🌾</div>
+                  <p className="font-semibold text-gray-800">Trilha Embrapa Resiliente</p>
+                  <p className="text-sm text-gray-600">Consórcio, rotação, solo, água</p>
+                </div>
+                <div className="bg-white rounded-lg p-4">
+                  <div className="text-2xl mb-2">🌦️</div>
+                  <p className="font-semibold text-gray-800">Trilha ZARC</p>
+                  <p className="text-sm text-gray-600">Zoneamento de risco climático</p>
+                </div>
+                <div className="bg-white rounded-lg p-4">
+                  <div className="text-2xl mb-2">🌳</div>
+                  <p className="font-semibold text-gray-800">Legislação Ambiental</p>
+                  <p className="text-sm text-gray-600">Reserva Legal, APP, licenças</p>
+                </div>
+                <div className="bg-white rounded-lg p-4">
+                  <div className="text-2xl mb-2">🥬</div>
+                  <p className="font-semibold text-gray-800">Certificação Orgânica</p>
+                  <p className="text-sm text-gray-600">Práticas orgânicas</p>
+                </div>
+              </div>
+              <p className="text-sm text-gray-500 mt-4 text-center">
+                💡 Trilhas de documentação (CPF, RG, CAR) não afetam a resiliência climática
+              </p>
+            </div>
+
             <Link
               href="/dashboard"
               className="inline-block px-8 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
@@ -353,7 +389,7 @@ export default function ResilienciaPage() {
             )}
           </p>
           <p className="text-xs text-gray-400 mt-2">
-            Suas práticas são avaliadas automaticamente conforme você completa trilhas e checkpoints
+            Suas práticas são avaliadas automaticamente conforme você completa trilhas e etapas
           </p>
         </div>
       </div>
