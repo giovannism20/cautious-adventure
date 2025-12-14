@@ -60,8 +60,8 @@ export default function TrilhaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-green-100 py-16">
-      <div className="container mx-auto px-4">
+    <div className="bg-gradient-to-br from-green-50 via-blue-50 to-green-100 py-16">
+      <div className="container mx-auto px-4 pb-8">
         {/* Back Button */}
         <Link
           href="/dashboard"
@@ -99,14 +99,16 @@ export default function TrilhaPage() {
           </div>
         </div>
 
-        <div className="max-w-2xl mx-auto relative pb-20">
+        <div
+          className="max-w-2xl mx-auto relative pb-20"
+          style={{ minHeight: `${trilha.checkpoints.length * 350 + 200}px` }}
+        >
           <svg
             className="absolute left-1/2 top-0 -translate-x-1/2 pointer-events-none"
             width="600"
+            height={`${trilha.checkpoints.length * 350 + 100}px`}
             preserveAspectRatio="xMidYMin meet"
             style={{
-              height: "100%",
-              minHeight: `${trilha.checkpoints.length * 350}px`,
               zIndex: 0
             }}
           >
@@ -215,7 +217,7 @@ export default function TrilhaPage() {
             })}
           </svg>
 
-          <div className="space-y-12" style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ position: 'relative', zIndex: 1 }}>
             {trilha.checkpoints.map((checkpoint, index) => {
               const isLeft = index % 2 === 0;
               const isInteractive = ["desbloqueado", "em_progresso"].includes(
@@ -228,6 +230,10 @@ export default function TrilhaPage() {
                   className={`flex items-center ${
                     isLeft ? "justify-start" : "justify-end"
                   }`}
+                  style={{
+                    height: '350px',
+                    alignItems: 'center'
+                  }}
                 >
                   <div
                     onClick={
