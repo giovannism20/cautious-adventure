@@ -292,7 +292,7 @@ export default function CheckpointPage() {
   if (!checkpoint) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-green-100 flex items-center justify-center">
-        <div className="text-2xl text-gray-600">Carregando checkpoint...</div>
+        <div className="text-2xl text-gray-600">Carregando etapa...</div>
       </div>
     );
   }

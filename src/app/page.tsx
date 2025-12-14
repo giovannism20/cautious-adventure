@@ -103,10 +103,10 @@ export default function HomePage() {
               </div>
               <div>
                 <h3 className="text-xl font-bold text-gray-800 mb-2">
-                  Complete Checkpoints
+                  Complete Etapas
                 </h3>
                 <p className="text-gray-600">
-                  Preencha informações conversando com o Agrinho, checkpoint por checkpoint
+                  Preencha informações conversando com o Agrinho, etapa por etapa
                 </p>
               </div>
             </div>

@@ -27,22 +27,40 @@ export default function DashboardPage() {
   const loadDashboard = async (id: string) => {
     try {
       const response = await fetch(`/api/dashboard?usuarioId=${id}`);
-      if (!response.ok) throw new Error("Erro ao carregar dashboard");
+      if (!response.ok) {
+        if (response.status === 404) {
+          localStorage.removeItem("usuarioId");
+          router.push("/onboard");
+          return;
+        }
+        throw new Error("Erro ao carregar dashboard");
+      }
       const data = await response.json();
       setDashboard(data);
     } catch (error) {
       console.error("Erro:", error);
+      localStorage.removeItem("usuarioId");
+      router.push("/onboard");
     }
   };
 
   const loadTrilhas = async (id: string) => {
     try {
       const response = await fetch(`/api/trilhas?usuarioId=${id}`);
-      if (!response.ok) throw new Error("Erro ao carregar trilhas");
+      if (!response.ok) {
+        if (response.status === 404) {
+          localStorage.removeItem("usuarioId");
+          router.push("/onboard");
+          return;
+        }
+        throw new Error("Erro ao carregar trilhas");
+      }
       const data = await response.json();
       setTrilhas(data);
     } catch (error) {
       console.error("Erro:", error);
+      localStorage.removeItem("usuarioId");
+      router.push("/onboard");
     } finally {
       setLoading(false);
     }
@@ -103,10 +121,10 @@ export default function DashboardPage() {
 
         {/* Grid de Cards de Progresso */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Checkpoints */}
+          {/* Etapas */}
           <div className="bg-white rounded-xl shadow-lg p-6">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Checkpoints
+              Etapas
             </h3>
             <div className="text-center">
               <div className="text-5xl font-bold text-blue-600">
