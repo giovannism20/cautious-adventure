@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { DashboardData } from "@/types/gamificacao";
 import type { TrilhaResumo } from "@/types/trilha";
+import ResilienciaCard from "@/components/ResilienciaCard";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -118,6 +119,9 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Resiliência Climática - Compact Card */}
+        {usuarioId && <ResilienciaCard usuarioId={usuarioId} compact={true} />}
 
         {/* Grid de Cards de Progresso */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

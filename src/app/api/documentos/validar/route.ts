@@ -201,7 +201,6 @@ Formato esperado:
         xpBonus,
         "documento_validado",
         {
-          documentoId,
           descricao: `Documento validado: ${tipoDocumento.nome} (+${xpBonus} XP bônus)`,
         }
       );
