@@ -273,8 +273,17 @@ model Documento {
   dataEmissao       DateTime?
   dataValidade      DateTime?
 
+  // Arquivo
+  arquivoPath       String?
+  arquivoNome       String?
+  arquivoTipo       String?
+
   // Status
   status            String   @default("pendente") // pendente, informado, validado, invalido
+
+  // Validação IA
+  validacaoIAJson   String?
+  xpBonus           Int      @default(0)
 
   // Observações do usuário
   observacoes       String?

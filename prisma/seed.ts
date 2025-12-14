@@ -86,6 +86,14 @@ async function main() {
         obrigatorio: true,
         programasJson: JSON.stringify(["PAA", "PRONAF"]),
       },
+      {
+        id: "doc_generico",
+        nome: "Documento",
+        descricao: "Documento genérico para validação",
+        categoria: "outros",
+        obrigatorio: false,
+        programasJson: JSON.stringify([]),
+      },
     ],
   });
 

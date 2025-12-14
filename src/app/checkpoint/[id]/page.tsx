@@ -20,11 +20,15 @@ export default function CheckpointPage() {
   const [audioLoading, setAudioLoading] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadLoading, setUploadLoading] = useState(false);
+  const [uploadResult, setUploadResult] = useState<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const usuarioId = localStorage.getItem("usuarioId");
@@ -242,6 +246,104 @@ export default function CheckpointPage() {
     }
   };
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setUploadedFile(file);
+      setUploadResult(null);
+    }
+  };
+
+  const uploadAndValidateDocument = async () => {
+    if (!uploadedFile || !checkpoint) return;
+
+    setUploadLoading(true);
+    try {
+      const usuarioId = localStorage.getItem("usuarioId");
+
+      let tipoDocumentoId = "doc_generico";
+      let tipoDocumentoNome = "Documento";
+      let tipoDocumentoDescricao = "Documento para checkpoint";
+
+      try {
+        const config = JSON.parse(checkpoint.configJson);
+        const documentosNecessarios = config.coleta?.documentosNecessarios || [];
+
+        if (documentosNecessarios.length > 0) {
+          tipoDocumentoId = documentosNecessarios[0];
+
+          const tiposMap: Record<string, { nome: string; descricao: string }> = {
+            "doc_cpf": { nome: "CPF", descricao: "Cadastro de Pessoa Física" },
+            "doc_rg": { nome: "RG", descricao: "Registro Geral de Identidade" },
+            "doc_comprovante_endereco": { nome: "Comprovante de Endereço", descricao: "Comprovante de residência" },
+            "doc_ccir": { nome: "CCIR", descricao: "Certificado de Cadastro de Imóvel Rural" },
+            "doc_car": { nome: "CAR", descricao: "Cadastro Ambiental Rural" },
+            "doc_inscricao_estadual": { nome: "Inscrição Estadual", descricao: "Inscrição Estadual SEFAZ" },
+            "doc_caf": { nome: "CAF/DAP", descricao: "Cadastro Nacional da Agricultura Familiar" },
+          };
+
+          if (tiposMap[tipoDocumentoId]) {
+            tipoDocumentoNome = tiposMap[tipoDocumentoId].nome;
+            tipoDocumentoDescricao = tiposMap[tipoDocumentoId].descricao;
+          }
+        }
+      } catch (e) {
+        console.warn("Error parsing checkpoint config:", e);
+      }
+
+      const uploadFormData = new FormData();
+      uploadFormData.append("file", uploadedFile);
+      uploadFormData.append("usuarioId", usuarioId || "");
+      uploadFormData.append("tipoDocumentoId", tipoDocumentoId);
+      uploadFormData.append("checkpointId", checkpoint.id);
+
+      const uploadResponse = await fetch("/api/documentos/upload", {
+        method: "POST",
+        body: uploadFormData,
+      });
+
+      if (!uploadResponse.ok) throw new Error("Erro ao fazer upload");
+
+      const uploadData = await uploadResponse.json();
+
+      const validarResponse = await fetch("/api/documentos/validar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentoId: uploadData.documentoId,
+          tipoDocumento: {
+            nome: tipoDocumentoNome,
+            descricao: tipoDocumentoDescricao,
+            categoria: "checkpoint",
+          },
+        }),
+      });
+
+      if (!validarResponse.ok) throw new Error("Erro ao validar documento");
+
+      const validarData = await validarResponse.json();
+      setUploadResult(validarData);
+
+      const mensagemResultado = validarData.validacao.valido
+        ? `✅ Documento validado com sucesso! +${validarData.xpBonus} XP bônus\n\n${validarData.validacao.observacoes}`
+        : `❌ Documento inválido: ${validarData.validacao.observacoes}`;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: mensagemResultado,
+        },
+      ]);
+
+    } catch (error: any) {
+      console.error("Document upload/validation error:", error);
+      alert("Erro ao processar documento. Tente novamente.");
+    } finally {
+      setUploadLoading(false);
+    }
+  };
+
   const playAudio = async (text: string, index: number) => {
     if (playingIndex === index) {
       audioRef.current?.pause();
@@ -388,6 +490,82 @@ export default function CheckpointPage() {
 
           {/* Input */}
           <div className="border-t p-4">
+            {/* Document Upload Section */}
+            {checkpoint && (
+              <div className="mb-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center gap-2 mb-3">
+                  <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span className="font-semibold text-blue-900">Upload de Documento (Opcional)</span>
+                  <span className="text-xs text-blue-600 ml-auto">+15-25 XP bônus</span>
+                </div>
+                <p className="text-sm text-blue-700 mb-3">
+                  Envie uma foto ou scan do documento para validação automática e ganhe XP extra!
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadLoading}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    Selecionar Arquivo
+                  </button>
+                  {uploadedFile && (
+                    <>
+                      <div className="flex-1 flex items-center gap-2 px-3 py-2 bg-white rounded-lg border">
+                        <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span className="text-sm truncate">{uploadedFile.name}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={uploadAndValidateDocument}
+                        disabled={uploadLoading}
+                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                      >
+                        {uploadLoading ? (
+                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          "Validar"
+                        )}
+                      </button>
+                    </>
+                  )}
+                </div>
+                {uploadResult && (
+                  <div className={`mt-3 p-3 rounded-lg ${uploadResult.validacao.valido ? "bg-green-100 border border-green-300" : "bg-red-100 border border-red-300"}`}>
+                    <div className="flex items-center gap-2">
+                      {uploadResult.validacao.valido ? (
+                        <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      )}
+                      <span className={`text-sm font-semibold ${uploadResult.validacao.valido ? "text-green-800" : "text-red-800"}`}>
+                        {uploadResult.validacao.valido ? `Documento Validado! +${uploadResult.xpBonus} XP` : "Documento Inválido"}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {isRecording && (
               <div className="mb-3 flex items-center gap-2 text-red-600 bg-red-50 px-4 py-2 rounded-lg">
                 <div className="w-3 h-3 bg-red-600 rounded-full animate-pulse" />
