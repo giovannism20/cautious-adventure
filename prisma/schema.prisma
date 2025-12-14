@@ -1,0 +1,384 @@
+// Agrinho - Assistente Gamificado de Conformidade CONAB
+// Schema do Prisma para sistema de trilhas, checkpoints e gamificação
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// CORE - Usuário e Sessão
+// ============================================
+
+model Usuario {
+  id                String   @id @default(uuid())
+  nome              String
+  cpf               String   @unique
+  email             String   @unique
+  telefone          String?
+  tipoProdutor      String   @default("PF") // PF, PJ
+
+  // Gamificação
+  xpTotal           Int      @default(0)
+  nivel             Int      @default(1)
+  tituloAtual       String   @default("Iniciante")
+
+  // Timestamps
+  criadoEm          DateTime @default(now())
+  atualizadoEm      DateTime @updatedAt
+  ultimoAcessoEm    DateTime @default(now())
+
+  // Relacionamentos
+  sessoes           Sessao[]
+  progressoTrilhas  ProgressoTrilha[]
+  conquistas        ConquistaUsuario[]
+  historicoXP       HistoricoXP[]
+  documentos        Documento[]
+  propriedades      Propriedade[]
+  eligibilidades    EligibilidadePrograma[]
+
+  @@map("usuarios")
+}
+
+model Sessao {
+  id               String   @id @default(uuid())
+  usuarioId        String
+  checkpointAtual  String?  // ID do checkpoint atual
+  status           String   @default("active") // active, paused, completed, abandoned
+
+  iniciadaEm       DateTime @default(now())
+  finalizadaEm     DateTime?
+  ultimaAtividadeEm DateTime @default(now())
+
+  usuario          Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  mensagens        Mensagem[]
+
+  @@map("sessoes")
+}
+
+model Mensagem {
+  id            String   @id @default(uuid())
+  sessaoId      String
+  role          String   // user, assistant, system
+  conteudo      String
+  timestamp     DateTime @default(now())
+  tokensUsados  Int      @default(0)
+
+  // Contexto: qual checkpoint estava ativo durante essa mensagem
+  checkpointId  String?
+
+  sessao        Sessao   @relation(fields: [sessaoId], references: [id], onDelete: Cascade)
+
+  @@map("mensagens")
+}
+
+// ============================================
+// GAMIFICAÇÃO - Trilhas, Checkpoints, XP
+// ============================================
+
+model Trilha {
+  id                String   @id // Ex: "trilha_cadastro_sican"
+  nome              String
+  descricao         String
+  icone             String   // emoji ou nome do icon
+  ordem             Int      // ordem de exibição
+  obrigatoria       Boolean  @default(true)
+
+  // Requisitos para desbloquear
+  trilhaPreRequisitoId String?
+  xpMinimo          Int      @default(0)
+
+  xpTotal           Int      @default(0) // XP total da trilha
+
+  criadaEm          DateTime @default(now())
+
+  // Relacionamentos
+  checkpoints       Checkpoint[]
+  progressos        ProgressoTrilha[]
+  trilhaPreRequisito Trilha? @relation("TrilhaPreRequisito", fields: [trilhaPreRequisitoId], references: [id], onDelete: SetNull)
+  trilhasDependentes Trilha[] @relation("TrilhaPreRequisito")
+
+  @@map("trilhas")
+}
+
+model Checkpoint {
+  id                String   @id // Ex: "checkpoint_cpf_valido"
+  trilhaId          String
+  nome              String
+  descricao         String
+  ordem             Int      // ordem dentro da trilha
+  tipo              String   // "info", "coleta", "validacao", "quiz"
+
+  // Recompensas
+  xpRecompensa      Int      @default(10)
+
+  // Dados específicos do checkpoint
+  // JSON com estrutura variável por tipo
+  configJson        String   // { documentos_necessarios: [...], perguntas: [...], etc }
+
+  // Requisitos
+  checkpointPreRequisitoId String?
+
+  criadoEm          DateTime @default(now())
+
+  // Relacionamentos
+  trilha            Trilha   @relation(fields: [trilhaId], references: [id], onDelete: Cascade)
+  progressos        ProgressoCheckpoint[]
+  validacoes        ValidacaoCheckpoint[]
+  checkpointPreRequisito Checkpoint? @relation("CheckpointPreRequisito", fields: [checkpointPreRequisitoId], references: [id], onDelete: SetNull)
+  checkpointsDependentes Checkpoint[] @relation("CheckpointPreRequisito")
+
+  @@map("checkpoints")
+}
+
+model ProgressoTrilha {
+  id                String   @id @default(uuid())
+  usuarioId         String
+  trilhaId          String
+
+  status            String   @default("bloqueado") // bloqueado, desbloqueado, em_progresso, concluido
+  xpGanho           Int      @default(0)
+  checkpointsCompletos Int   @default(0)
+  checkpointsTotal  Int      @default(0)
+  percentualCompleto Float   @default(0)
+
+  desbloqueadoEm    DateTime?
+  iniciadoEm        DateTime?
+  concluidoEm       DateTime?
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  trilha            Trilha   @relation(fields: [trilhaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, trilhaId])
+  @@map("progressos_trilhas")
+}
+
+model ProgressoCheckpoint {
+  id                String   @id @default(uuid())
+  usuarioId         String
+  checkpointId      String
+
+  status            String   @default("bloqueado") // bloqueado, desbloqueado, em_progresso, concluido
+  tentativas        Int      @default(0)
+  xpGanho           Int      @default(0)
+
+  // Dados coletados durante o checkpoint (JSON)
+  dadosColetadosJson String?
+
+  desbloqueadoEm    DateTime?
+  iniciadoEm        DateTime?
+  concluidoEm       DateTime?
+
+  checkpoint        Checkpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, checkpointId])
+  @@index([usuarioId])
+  @@map("progressos_checkpoints")
+}
+
+// ============================================
+// GAMIFICAÇÃO - Conquistas e Badges
+// ============================================
+
+model Conquista {
+  id                String   @id // Ex: "badge_primeira_trilha"
+  nome              String
+  descricao         String
+  icone             String   // emoji ou path para imagem
+  categoria         String   // "progresso", "maestria", "especial"
+  raridade          String   // "comum", "rara", "epica", "lendaria"
+
+  // Condições para desbloquear (JSON)
+  condicoesJson     String   // { tipo: "completar_trilhas", quantidade: 3 }
+
+  xpBonus           Int      @default(0)
+
+  criadaEm          DateTime @default(now())
+
+  // Relacionamentos
+  usuariosConquista ConquistaUsuario[]
+
+  @@map("conquistas")
+}
+
+model ConquistaUsuario {
+  id                String   @id @default(uuid())
+  usuarioId         String
+  conquistaId       String
+
+  desbloqueadaEm    DateTime @default(now())
+  vista             Boolean  @default(false) // para notificações
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  conquista         Conquista @relation(fields: [conquistaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, conquistaId])
+  @@map("conquistas_usuarios")
+}
+
+model HistoricoXP {
+  id                String   @id @default(uuid())
+  usuarioId         String
+
+  quantidade        Int      // pode ser positivo ou negativo
+  fonte             String   // "checkpoint_completo", "badge_desbloqueado", "streak_bonus"
+  descricao         String
+
+  // Contexto
+  checkpointId      String?
+  conquistaId       String?
+
+  criadoEm          DateTime @default(now())
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, criadoEm])
+  @@map("historico_xp")
+}
+
+// ============================================
+// CONFORMIDADE - Documentos e Validações
+// ============================================
+
+model TipoDocumento {
+  id                String   @id // Ex: "doc_cpf", "doc_ccir", "doc_car"
+  nome              String
+  descricao         String
+  categoria         String   // "pessoal", "propriedade", "fiscal", "ambiental"
+  obrigatorio       Boolean  @default(true)
+
+  // Programas onde é necessário (JSON array)
+  programasJson     String   // ["PAA", "PRONAF"]
+
+  // Regras de validação (JSON)
+  regrasValidacaoJson String?
+
+  documentos        Documento[]
+
+  @@map("tipos_documentos")
+}
+
+model Documento {
+  id                String   @id @default(uuid())
+  usuarioId         String
+  tipoDocumentoId   String
+
+  // Informações do documento
+  numero            String?
+  orgaoEmissor      String?
+  dataEmissao       DateTime?
+  dataValidade      DateTime?
+
+  // Status
+  status            String   @default("pendente") // pendente, informado, validado, invalido
+
+  // Observações do usuário
+  observacoes       String?
+
+  criadoEm          DateTime @default(now())
+  atualizadoEm      DateTime @updatedAt
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipoDocumento     TipoDocumento @relation(fields: [tipoDocumentoId], references: [id])
+
+  @@index([usuarioId])
+  @@map("documentos")
+}
+
+model Propriedade {
+  id                String   @id @default(uuid())
+  usuarioId         String
+
+  nome              String
+  areaTotal         Float    // hectares
+  numeroModulosFiscais Float @default(0)
+
+  // Localização
+  municipio         String
+  uf                String
+  latitude          Float?
+  longitude         Float?
+
+  // Documentação
+  possuiCCIR        Boolean  @default(false)
+  numeroCCIR        String?
+  possuiCAR         Boolean  @default(false)
+  numeroCAR         String?
+
+  criadaEm          DateTime @default(now())
+  atualizadaEm      DateTime @updatedAt
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("propriedades")
+}
+
+model ValidacaoCheckpoint {
+  id                String   @id @default(uuid())
+  checkpointId      String
+  usuarioId         String
+
+  // Resultado da validação
+  status            String   // "aprovado", "pendente", "reprovado"
+  scoreConformidade Int      @default(0) // 0-100
+
+  // Análise detalhada (JSON)
+  analiseJson       String   // { documentos_ok: [], documentos_faltantes: [], recomendacoes: [] }
+
+  // IA Context
+  promptUsado       String?
+  respostaIAJson    String?
+
+  validadoEm        DateTime @default(now())
+
+  checkpoint        Checkpoint @relation(fields: [checkpointId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("validacoes_checkpoints")
+}
+
+// ============================================
+// PROGRAMAS CONAB
+// ============================================
+
+model Programa {
+  id                String   @id // Ex: "programa_paa", "programa_pronaf"
+  sigla             String   // "PAA", "PRONAF"
+  nome              String
+  descricao         String
+
+  // Requisitos (JSON)
+  requisitosJson    String   // { area_maxima_modulos: 4, documentos: [...], etc }
+
+  ativo             Boolean  @default(true)
+
+  criadoEm          DateTime @default(now())
+
+  eligibilidades    EligibilidadePrograma[]
+
+  @@map("programas")
+}
+
+model EligibilidadePrograma {
+  id                String   @id @default(uuid())
+  usuarioId         String
+  programaId        String
+
+  status            String   // "elegivel", "nao_elegivel", "pendente", "em_analise"
+  scoreConformidade Int      @default(0) // 0-100
+
+  // Motivos (JSON)
+  motivosJson       String?  // { aprovados: [], pendentes: [], reprovados: [] }
+
+  analisadoEm       DateTime @default(now())
+
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  programa          Programa @relation(fields: [programaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, programaId])
+  @@map("eligibilidades_programas")
+}
